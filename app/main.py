@@ -213,12 +213,6 @@ async def workspace_console():
                         headers={"Cache-Control": "no-store"})
 
 
-@app.get("/dashboard", include_in_schema=False)
-def dashboard_page():
-    """Serve the dashboard shell; data remains protected by API-key auth."""
-    return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
-
-
 @app.middleware("http")
 async def audit_http_requests(request, call_next):
     """Audit request metadata only; never store body, query string, or secret headers."""
@@ -583,7 +577,7 @@ async def list_available_tools():
     return {"tools": tool_status(), "mode": "read_only"}
 
 
-@app.get("/ai/provider", tags=["AI"])
+@app.get("/ai/provider", tags=["AI"], dependencies=[Depends(require_jarvis_key)])
 async def ai_provider_status():
     """Return configured provider metadata without exposing credentials."""
     from app.config import settings

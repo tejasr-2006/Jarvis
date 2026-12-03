@@ -31,10 +31,17 @@ def test_health():
     }
 
 
-def test_ai_provider_status_does_not_expose_secrets():
+def test_ai_provider_status_requires_auth(monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "JARVIS_API_KEY", "test-secret")
+    # Unauthenticated request must be rejected
     response = client.get("/ai/provider")
-    assert response.status_code == 200
-    body = response.json()
+    assert response.status_code == 401
+
+    # Authenticated request succeeds without leaking secrets
+    auth_response = client.get("/ai/provider", headers={"X-JARVIS-API-Key": "test-secret"})
+    assert auth_response.status_code == 200
+    body = auth_response.json()
     assert body["provider"] in {"gemini", "ollama"}
     assert "api_key" not in body
     assert "GEMINI_API_KEY" not in body

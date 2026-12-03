@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111b">
+  <title>JARVIS • Secure Access</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/auth-assets/style.css">
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="glow glow-one"></div><div class="glow glow-two"></div>
+  <main class="stage">
+    <div class="brand"><span class="brand-mark">J</span><span>J.A.R.V.I.S.</span><small>PERSONAL AI SYSTEM</small></div>
+    <section class="card" id="card">
+      <div class="top-rim"></div>
+      <form class="form-panel sign-in" id="loginForm">
+        <div class="eyebrow"><span class="pulse"></span> SECURE AUTHENTICATION</div>
+        <h1>Welcome back.</h1>
+        <p class="subtext">Your assistant is ready when you are.</p>
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+        <button class="btn-primary" type="submit">Sign in <span>→</span></button>
+        <p class="message" id="loginMessage" role="status"></p>
+        <p class="switch-note">New to JARVIS? <button type="button" class="text-button" id="showSignup">Create an account</button></p>
+      </form>
+
+      <form class="form-panel sign-up" id="registerForm">
+        <div class="eyebrow"><span class="pulse"></span> INITIALIZE YOUR PROFILE</div>
+        <h1>Join the system.</h1>
+        <p class="subtext">Create your secure JARVIS account.</p>
+        <label for="fullName">Full name</label>
+        <input id="fullName" name="full_name" type="text" placeholder="Your name" autocomplete="name" minlength="2" maxlength="80" required>
+        <label for="registerEmail">Email address</label>
+        <input id="registerEmail" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+        <label for="registerPassword">Create password</label>
+        <input id="registerPassword" name="password" type="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+        <button class="btn-primary" type="submit">Create account <span>→</span></button>
+        <p class="message" id="registerMessage" role="status"></p>
+        <p class="switch-note">Already registered? <button type="button" class="text-button" id="showLogin">Sign in</button></p>
+      </form>
+
+      <div class="curtain-shell" aria-hidden="true">
+        <div class="curtain">
+          <div class="curtain-view view-left">
+            <div class="orbit">✳</div><h2>One of us?</h2>
+            <p>Your personal AI workspace, connected and ready.</p>
+            <button class="btn-ghost" type="button" id="curtainSignIn">Sign in</button>
+          </div>
+          <div class="curtain-view view-right">
+            <div class="orbit">✧</div><h2>New here?</h2>
+            <p>Start building a smarter, more organized day with JARVIS.</p>
+            <button class="btn-ghost" type="button" id="curtainSignUp">Sign up</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard hidden" id="dashboard">
+      <div class="eyebrow"><span class="pulse"></span> IDENTITY VERIFIED</div>
+      <div class="dash-icon">J</div>
+      <h1>You're in.</h1>
+      <p class="subtext" id="welcomeText">JARVIS is ready.</p>
+      <div class="status-row"><span class="status-dot"></span> Authentication active</div>
+      <a class="btn-primary link-button" href="/docs">Open JARVIS API <span>↗</span></a>
+      <button class="btn-ghost logout" id="logoutButton">Sign out</button>
+    </section>
+    <footer><span>JARVIS CORE</span><span>PERSONAL • PRIVATE • SECURE</span></footer>
+  </main>
+  <script src="/auth-assets/script.js"></script>
+</body>
+</html>

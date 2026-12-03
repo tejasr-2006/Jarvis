@@ -20,19 +20,26 @@ from typing import Optional
 from dotenv import load_dotenv
 load_dotenv()
 
-from PySide6.QtCore import QTimer, QUrl
-from PySide6.QtGui import QAction, QCloseEvent, QIcon
-from PySide6.QtWidgets import (
-    QApplication,
-    QFileDialog,
-    QInputDialog,
-    QMainWindow,
-    QMessageBox,
-    QSystemTrayIcon,
-    QMenu,
-    QStyle,
-)
-from PySide6.QtWebEngineWidgets import QWebEngineView
+try:
+    from PySide6.QtCore import QTimer, QUrl
+    from PySide6.QtGui import QAction, QCloseEvent, QIcon
+    from PySide6.QtWidgets import (
+        QApplication,
+        QFileDialog,
+        QInputDialog,
+        QMainWindow,
+        QMessageBox,
+        QSystemTrayIcon,
+        QMenu,
+        QStyle,
+    )
+    from PySide6.QtWebEngineWidgets import QWebEngineView
+    DESKTOP_DEPS_AVAILABLE = True
+except ImportError:
+    DESKTOP_DEPS_AVAILABLE = False
+    # Fallback placeholder base class for import-time safety when dependencies are not installed
+    QMainWindow = object  # type: ignore[misc,assignment]
+    QCloseEvent = object  # type: ignore[misc,assignment]
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 HOST = os.getenv("JARVIS_DESKTOP_HOST", "127.0.0.1")
@@ -79,11 +86,18 @@ def _wait_for_backend(process: Optional[subprocess.Popen], timeout: float = 25.0
 
 
 class JarvisDesktop(QMainWindow):
-    def __init__(self, backend_process: Optional[subprocess.Popen] = None):
+    def __init__(
+        self,
+        backend_process: Optional[subprocess.Popen] = None,
+        prompt_key_on_startup: bool = True,
+    ):
+        if not DESKTOP_DEPS_AVAILABLE:
+            raise RuntimeError("PySide6 and PySide6-WebEngine are required to run JarvisDesktop.")
         super().__init__()
         self.backend_process = backend_process
         self.api_key = ""
         self.notified_ids: set[int] = set()
+        self.wake_listener: Optional[Any] = None
         self.setWindowTitle("JARVIS — Personal AI Assistant")
         self.resize(1280, 850)
 
@@ -120,7 +134,8 @@ class JarvisDesktop(QMainWindow):
         self.notification_timer.timeout.connect(self.poll_notifications)
         self.notification_timer.start()
 
-        QTimer.singleShot(500, self.set_api_key)
+        if prompt_key_on_startup:
+            QTimer.singleShot(500, self.set_api_key)
 
     def set_api_key(self):
         value, accepted = QInputDialog.getText(
@@ -138,6 +153,19 @@ class JarvisDesktop(QMainWindow):
         if self.wake_listener is not None and self.wake_listener.isRunning():
             if self.tray:
                 self.tray.showMessage("JARVIS", "Offline wake listening is already enabled.")
+            return
+
+        # Pre-check optional dependencies before prompting user
+        try:
+            import sounddevice
+            import vosk
+        except ImportError as exc:
+            missing_pkg = getattr(exc, "name", None) or "sounddevice/vosk"
+            msg = f"Offline voice dependencies are missing ({missing_pkg}). Install requirements-voice.txt."
+            if self.tray:
+                self.tray.showMessage("JARVIS voice", msg)
+            else:
+                QMessageBox.warning(self, "JARVIS voice", msg)
             return
 
         if not self.api_key:
@@ -177,6 +205,7 @@ class JarvisDesktop(QMainWindow):
                     "Offline wake listening is starting. Say the configured wake phrase.",
                 )
         except Exception as exc:
+            self.wake_listener = None
             QMessageBox.warning(self, "Voice setup failed", f"{type(exc).__name__}: {exc}")
 
     def stop_wake_listening(self):
@@ -186,6 +215,8 @@ class JarvisDesktop(QMainWindow):
             try:
                 if listener.isRunning():
                     listener.stop()
+                    if listener.isRunning():
+                        listener.wait(1000)
                 listener.deleteLater()
             except Exception:
                 pass
@@ -197,6 +228,7 @@ class JarvisDesktop(QMainWindow):
             self.tray.setToolTip(("JARVIS — " + message)[:120])
 
     def voice_failed(self, message: str):
+        self.stop_wake_listening()
         if self.tray:
             self.tray.showMessage("JARVIS voice", message[:240])
         else:
@@ -275,6 +307,14 @@ class JarvisDesktop(QMainWindow):
 
 
 def main() -> int:
+    if not DESKTOP_DEPS_AVAILABLE:
+        print(
+            "Error: PySide6 and PySide6-WebEngine are required for the desktop shell.\n"
+            "Install optional dependencies with: pip install -r requirements-desktop.txt",
+            file=sys.stderr,
+        )
+        return 1
+
     app = QApplication(sys.argv)
     app.setApplicationName("JARVIS")
     backend_process = None
